@@ -92,8 +92,10 @@ void diag_sums(const Matrix a, int n, int *main_s, int *anti_s)
 
 int build_b(const Matrix a, int r, int c, Matrix b)
 {
-    /* Variant 11: B[i][j] = sum of A[0..i][j].
-       B has the same size as A. */
+    /* Variant 11: B[i][j] is the accumulated sum of column j
+       from the top down to row i, inclusive:
+           B[i][j] = B[i-1][j] + A[i][j],  B[0][j] = A[0][j].
+       B has the same size as A. A is read-only here. */
     if (validate_sizes(r, c) != OK)
         return ERR_RANGE;
 
@@ -109,22 +111,20 @@ int build_b(const Matrix a, int r, int c, Matrix b)
 
 int variant_result(const Matrix b, int r, int c, int *col_index)
 {
-    /* Variant 11: index of the first column whose final sum in B
-       is the largest. Strict '>' keeps the first on ties. */
+    /* Variant 11: the final accumulated sum of column j is the
+       bottom cell b[r-1][j]. Find the first column with the
+       maximal final sum. Strict '>' keeps the first on ties
+       (smaller index, per the lab tie rule). */
     int best_j = 0;
-    int best_s = 0;
-    for (int i = 0; i < r; ++i)
-        best_s += b[i][0];
+    int best_s = b[r - 1][0];
 
     for (int j = 1; j < c; ++j) {
-        int s = 0;
-        for (int i = 0; i < r; ++i)
-            s += b[i][j];
-        if (s > best_s) {
-            best_s = s;
+        if (b[r - 1][j] > best_s) {
+            best_s = b[r - 1][j];
             best_j = j;
         }
     }
+
     *col_index = best_j;
     return best_s;
 }
